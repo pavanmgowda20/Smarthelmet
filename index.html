@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Safety Helmet — 3D Realistic Working Prototype</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="viewport"></div>
+
+  <!-- Projected 3D Callout Labels -->
+  <div id="labels-layer">
+    <svg id="labels-svg"></svg>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-card">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3a8 8 0 0 0-8 8v5a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2a6 6 0 0 0-2-4.5"/>
+          <path d="M10 11h10"/>
+          <path d="M12 3v3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Smart Safety Helmet</div>
+        <div class="brand-sub">Ride Safe. Live Smart. • 3D Working Prototype</div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <div id="systemStatePill" class="status-pill state-riding">
+        <span class="dot"></span>
+        <span id="systemStateText">RIDING MODE</span>
+      </div>
+      <div class="status-pill">🔋 <span id="batteryTopVal">86%</span></div>
+      <div class="status-pill">📶 <span id="gsmTopVal">4G • 24/31</span></div>
+    </div>
+
+    <div class="top-actions">
+      <button id="muteBtn" class="icon-btn active" type="button">🔊 Audio</button>
+      <button id="specsModalBtn" class="icon-btn" type="button">⚡ Pinout</button>
+      <button id="togglePanelBtn" class="icon-btn" type="button">Controls</button>
+      <button id="sosTopBtn" class="sos-top-btn" type="button">SOS</button>
+    </div>
+  </header>
+
+  <!-- Left Feature Rail (mirrors picture's smart features column) -->
+  <aside class="left-rail">
+    <button id="tileMpu" class="feature-tile" type="button">
+      <div class="feature-icon">IMU</div>
+      <div>
+        <div class="feature-name">Accident Detection</div>
+        <div class="feature-sub">MPU6050</div>
+      </div>
+      <div id="tileMpuVal" class="feature-val">1.0 G</div>
+    </button>
+
+    <button id="tileGps" class="feature-tile" type="button">
+      <div class="feature-icon">GPS</div>
+      <div>
+        <div class="feature-name">GPS Tracking</div>
+        <div class="feature-sub">Real-Time Location</div>
+      </div>
+      <div id="tileGpsVal" class="feature-val">9 SAT</div>
+    </button>
+
+    <button id="tileSos" class="feature-tile" type="button">
+      <div class="feature-icon">SOS</div>
+      <div>
+        <div class="feature-name">Emergency Alert</div>
+        <div class="feature-sub">SMS + Call</div>
+      </div>
+      <div id="tileSosVal" class="feature-val">READY</div>
+    </button>
+
+    <button id="tileAlc" class="feature-tile" type="button">
+      <div class="feature-icon">MQ3</div>
+      <div>
+        <div class="feature-name">Alcohol Detection</div>
+        <div class="feature-sub">MQ-3 Sensor</div>
+      </div>
+      <div id="tileAlcVal" class="feature-val">0.00%</div>
+    </button>
+
+    <button id="tileObs" class="feature-tile" type="button">
+      <div class="feature-icon">(((</div>
+      <div>
+        <div class="feature-name">Obstacle Detection</div>
+        <div class="feature-sub">Ultrasonic Sensor</div>
+      </div>
+      <div id="tileObsVal" class="feature-val">190 cm</div>
+    </button>
+
+    <button id="tileSafe" class="feature-tile" type="button">
+      <div class="feature-icon">LED</div>
+      <div>
+        <div class="feature-name">Smart Indicators</div>
+        <div class="feature-sub">LED Alerts</div>
+      </div>
+      <div id="tileLedVal" class="feature-val">RIDING</div>
+    </button>
+
+    <!-- Live OLED Display matching "Smart Features in Action" -->
+    <div class="oled-card">
+      <div class="oled-header">
+        <span>OLED HUD</span>
+        <span>ESP32 CORE</span>
+      </div>
+      <div class="oled-screen">
+        <div id="oledMain" class="oled-main">Ride Smart</div>
+        <div id="oledSub" class="oled-sub">All sensors online</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Control Drawer -->
+  <aside id="rightPanel" class="right-panel">
+    <div class="panel-tabs">
+      <button class="tab-btn active" data-tab="safety" type="button">Sensors</button>
+      <button class="tab-btn" data-tab="gps" type="button">GPS</button>
+      <button class="tab-btn" data-tab="sos" type="button">SOS</button>
+      <button class="tab-btn" data-tab="contacts" type="button">Contacts</button>
+      <button class="tab-btn" data-tab="controls" type="button">LEDs</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- TAB 1: SENSORS -->
+      <div id="tab-safety" class="tab-pane active">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Accident Detection (MPU6050)</span>
+            <span class="badge">LIVE</span>
+          </div>
+          <canvas id="mpuCanvas" width="320" height="112"></canvas>
+          <div class="grid-2">
+            <div class="metric-box">
+              <div class="metric-label">Peak Force</div>
+              <div id="mpuGVal" class="metric-val">1.00 G</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Tilt Angle</div>
+              <div id="mpuTiltVal" class="metric-val">4°</div>
+            </div>
+          </div>
+          <button id="simCrashBtn" class="btn danger" type="button">💥 Simulate Crash Impact (8.9G)</button>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>Alcohol Detection (MQ-3)</span>
+            <span id="alcoholBadge" class="badge green">SAFE</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Breath Ethanol Level</span>
+              <strong id="alcoholReadout">0.00% BAC (0 ppm)</strong>
+            </div>
+            <input id="alcoholSlider" type="range" min="0" max="0.20" step="0.01" value="0" />
+          </div>
+          <div class="grid-2">
+            <button id="testSoberBtn" class="btn success sm" type="button">Test Sober</button>
+            <button id="testAlcoholBtn" class="btn danger sm" type="button">Test Alcohol</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+            <span style="color:var(--muted);">Ignition Interlock:</span>
+            <span id="ignitionBadge" class="badge green">ENGINE UNLOCKED</span>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>Obstacle Detection (HC-SR04)</span>
+            <span id="obstacleBadge" class="badge green">CLEAR</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Distance to Object</span>
+              <strong id="obstacleReadout">190 cm</strong>
+            </div>
+            <input id="obstacleSlider" type="range" min="15" max="300" step="1" value="190" />
+          </div>
+          <div class="meter-bar"><div id="obstacleMeter" class="meter-fill" style="width:35%;"></div></div>
+          <div class="grid-2">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;">
+              <input id="obstacleActiveChk" type="checkbox" checked /> Active Sonar
+            </label>
+            <button id="autoApproachBtn" class="btn sm" type="button">Auto Sweep</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BUILT-IN GPS -->
+      <div id="tab-gps" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Live GPS Tracking (NEO-6M)</span>
+            <span class="badge green">3D FIX</span>
+          </div>
+          <div class="map-wrap">
+            <canvas id="gpsCanvas" width="320" height="196"></canvas>
+            <div class="map-overlay">
+              <span class="map-chip">● LIVE</span>
+              <span id="gpsStreet" class="map-chip">MG Road Junction</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="metric-box">
+              <div class="metric-label">Latitude</div>
+              <div id="gpsLat" class="metric-val">12.971600</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Longitude</div>
+              <div id="gpsLng" class="metric-val">77.594600</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Speed</div>
+              <div id="gpsSpeed" class="metric-val">42 km/h</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Heading</div>
+              <div id="gpsHeading" class="metric-val">64°</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <button id="gpsPlayBtn" class="btn sm" type="button">⏸ Pause Route</button>
+            <button id="deviceGpsBtn" class="btn primary sm" type="button">📍 Use My GPS</button>
+          </div>
+          <div class="grid-2">
+            <button id="copyCoordsBtn" class="btn sm" type="button">Copy Coords</button>
+            <a id="openMapsBtn" class="btn sm" style="text-align:center;text-decoration:none;" href="#" target="_blank" rel="noopener">Open Maps ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SOS SYSTEM & GSM MODEM -->
+      <div id="tab-sos" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Emergency SOS System (SIM800L)</span>
+            <span class="badge red">SMS + CALL</span>
+          </div>
+          <p style="font-size:11px;color:var(--muted);line-height:1.4;">
+            Press the button below (or the red button on the 3D helmet's left jaw!) to broadcast your live GPS coordinates to all emergency contacts.
+          </p>
+          <div class="grid-2">
+            <button id="triggerSosPanelBtn" class="btn danger" type="button">🚨 Trigger SOS</button>
+            <button id="resetAlertBtn" class="btn success" type="button">✓ All Safe / Reset</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>GSM AT-Command Console</span>
+            <span class="badge">9600 bps</span>
+          </div>
+          <div id="gsmTerminal" class="terminal">[ESP32] SIM800L GSM Modem Ready.
+[GPS] NEO-6M 3D Fix Locked (9 satellites).</div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>Emergency SMS Preview</span>
+          </div>
+          <div id="smsPreviewText" style="font-size:11px;color:#e2e8f0;background:rgba(0,0,0,0.3);padding:8px;border-radius:8px;line-height:1.4;border:1px solid rgba(148,163,184,0.14);">
+            No SOS sent yet. Trigger SOS to generate live SMS payload with Google Maps tracking link.
+          </div>
+          <div class="grid-2">
+            <a id="openSmsApp" class="btn sm" style="text-align:center;text-decoration:none;" href="#">Send Real SMS</a>
+            <a id="openMapsSms" class="btn sm" style="text-align:center;text-decoration:none;" href="#" target="_blank" rel="noopener">Track Link ↗</a>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">
+            <span>Event History Log</span>
+            <button id="clearLogsBtn" class="btn sm" type="button">Clear</button>
+          </div>
+          <div id="logList" style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: EMERGENCY CONTACTS -->
+      <div id="tab-contacts" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title">
+            <span>Saved Emergency Contacts</span>
+            <span id="contactCountBadge" class="badge">3 SAVED</span>
+          </div>
+          <div id="contactsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+        </div>
+
+        <form id="addContactForm" class="section-box">
+          <div class="section-title"><span>Add Emergency Contact</span></div>
+          <input id="cName" class="input" type="text" placeholder="Full name (e.g. Rohan)" required />
+          <input id="cPhone" class="input" type="tel" placeholder="Phone number (e.g. +919876543210)" required />
+          <input id="cRelation" class="input" type="text" placeholder="Relation (e.g. Family, Friend, Doctor)" />
+          <div style="display:flex;gap:14px;font-size:11px;color:#cbd5e1;">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input id="cSms" type="checkbox" checked /> Send SMS</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input id="cCall" type="checkbox" checked /> Auto Call</label>
+          </div>
+          <button class="btn primary" type="submit">+ Save Emergency Contact</button>
+        </form>
+      </div>
+
+      <!-- TAB 5: SMART LEDs & HELMET -->
+      <div id="tab-controls" class="tab-pane">
+        <div class="section-box">
+          <div class="section-title"><span>Smart LED Indicator Modes</span></div>
+          <div class="grid-2">
+            <button class="btn active" data-led="riding" type="button">Riding (Blue)</button>
+            <button class="btn" data-led="safe" type="button">Safe Mode (Green)</button>
+            <button class="btn" data-led="turn-left" type="button">◀ Turn Left</button>
+            <button class="btn" data-led="turn-right" type="button">Turn Right ▶</button>
+            <button class="btn" data-led="brake" type="button">Brake Light</button>
+            <button class="btn" data-led="alcohol" type="button">Alcohol Flash</button>
+          </div>
+          <button class="btn danger" data-led="sos" type="button">🚨 Accident Alert (LED + Buzzer)</button>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title"><span>Physical Helmet Controls</span></div>
+          <button id="toggleVisorBtn" class="btn primary" type="button">Open Visor</button>
+          <p style="font-size:10.5px;color:var(--muted);line-height:1.4;">
+            Tip: Switch to <strong>Interior Cavity</strong> or <strong>Exploded</strong> below to inspect all 8 wired hardware modules and click any module to view its ESP32 pin connections.
+          </p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Floating Component Spec Card (when clicking 3D module) -->
+  <div id="specPopup" class="spec-popup">
+    <div class="spec-popup-head">
+      <div id="specTitle" class="spec-popup-title">Component</div>
+      <button id="closeSpecPopup" class="spec-popup-close" type="button">&times;</button>
+    </div>
+    <p id="specRole"></p>
+    <div id="specPins" class="spec-pins"></div>
+  </div>
+
+  <!-- Subtle Orbit Hint -->
+  <div class="orbit-hint">Drag to orbit 360° • Scroll to zoom • Click red jaw button for SOS</div>
+
+  <!-- Bottom Camera Presets & View Modes Dock -->
+  <nav class="bottom-dock">
+    <button class="dock-btn active" data-view="exterior" type="button">Exterior</button>
+    <button class="dock-btn" data-view="xray" type="button">X-Ray</button>
+    <button class="dock-btn" data-view="interior" type="button">Interior Cavity</button>
+    <button class="dock-btn" data-view="exploded" type="button">Exploded</button>
+    <div class="dock-divider"></div>
+    <button class="dock-btn active" data-cam="hero" type="button">3/4 View</button>
+    <button class="dock-btn" data-cam="front" type="button">Front</button>
+    <button class="dock-btn" data-cam="rear" type="button">Rear</button>
+    <button class="dock-btn" data-cam="side" type="button">Side</button>
+    <div class="dock-divider"></div>
+    <button id="labelsToggleBtn" class="dock-btn" type="button">Labels</button>
+  </nav>
+
+  <!-- Crash Countdown Modal -->
+  <div id="crashModal" class="modal-backdrop">
+    <div class="modal-card alert-modal">
+      <div style="font-size:12px;letter-spacing:1.2px;color:#fca5a5;font-weight:700;">MPU6050 ACCIDENT DETECTED</div>
+      <h2 style="margin-top:6px;font-size:21px;">Impact Alert — Are You Safe?</h2>
+      <div id="crashCountdownNum" class="countdown-ring">10</div>
+      <p style="font-size:12px;color:#cbd5e1;margin-bottom:16px;">
+        Automatic SOS SMS with live GPS location and emergency call will be dispatched when the timer reaches 0.
+      </p>
+      <div class="grid-2">
+        <button id="cancelCrashBtn" class="btn success" type="button">I Am Safe (Cancel)</button>
+        <button id="sendNowBtn" class="btn danger" type="button">Send SOS Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulated Outgoing Phone Call Toast -->
+  <div id="callToast" class="call-toast">
+    <div class="call-pulse">📞</div>
+    <div style="flex:1;min-width:0;">
+      <div id="callName" style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Primary Contact</div>
+      <div id="callStatus" style="font-family:var(--mono);font-size:10.5px;color:#86efac;">Dialing...</div>
+    </div>
+    <button id="endCallBtn" class="btn danger sm" type="button">End</button>
+  </div>
+
+  <!-- Pinout / Hardware Wiring Modal -->
+  <div id="firmwareModal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(540px,100%);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:15px;">ESP32 Hardware Pinout & Wiring Map</h3>
+        <button id="closeFirmwareModal" class="spec-popup-close" type="button">&times;</button>
+      </div>
+      <table class="wiring-table">
+        <thead>
+          <tr><th>Module</th><th>Function</th><th>ESP32 Pins</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>GPS (NEO-6M)</td><td>Real-Time Coordinates</td><td>TX→16, RX→17, 3.3V/5V</td></tr>
+          <tr><td>GSM (SIM800L)</td><td>Emergency SMS & Call</td><td>TX→26, RX→27, 4.0V</td></tr>
+          <tr><td>MPU6050 IMU</td><td>Crash & Tilt Detection</td><td>SDA→21, SCL→22, INT→4</td></tr>
+          <tr><td>MQ-3 Sensor</td><td>Alcohol Vapor Interlock</td><td>A0→34 (ADC), D0→35</td></tr>
+          <tr><td>HC-SR04</td><td>Ultrasonic Obstacle</td><td>TRIG→5, ECHO→18</td></tr>
+          <tr><td>Piezo Buzzer</td><td>Proximity & SOS Alarm</td><td>(+)→GPIO19 via NPN</td></tr>
+          <tr><td>Smart LEDs</td><td>Side / Front / Rear</td><td>L→23, R→25, Rear→32</td></tr>
+          <tr><td>SOS Button</td><td>Left-Jaw Manual Alert</td><td>GPIO13 → GND</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.45;">
+        A real compilable ESP32 Arduino sketch matching this exact 3D prototype is saved in <code>firmware/smart_helmet.ino</code>.
+      </p>
+    </div>
+  </div>
+
+  <!-- Offline Three.js r147 Libraries -->
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="lib/RoomEnvironment.js"></script>
+
+  <!-- Prototype Modules -->
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/helmet3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
